@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESPORTS DIVISION — Pro Analytics & Roster</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <img src="logo.png" alt="Logo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://w3.org viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%2309090b%22/><path d=%22M20 70 L20 35 L38 50 L50 25 L62 50 L80 35 L80 70 Z%22 fill=%22%23f5b800%22/></svg>'">
+        <div>
+            <div class="brand-title">CYBER DIVISION</div>
+            <div class="brand-sub"><span class="live-dot"></span> Standoff 2 Pro Roster</div>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="icon-btn" onclick="openAdmin()" title="Панель администратора">⚙️</button>
+        <button class="icon-btn" onclick="toggleMenu()" title="Меню">☰</button>
+    </div>
+</header>
+
+<nav class="nav-drawer" id="navDrawer">
+    <button class="nav-btn active" onclick="switchSection('roster', this)">📊 Состав и HLTV-рейтинг <span>→</span></button>
+    <button class="nav-btn" onclick="switchSection('maps', this)">🗺️ Винрейт по картам <span>→</span></button>
+    <button class="nav-btn" onclick="switchSection('upcoming', this)">⏳ Предстоящие матчи <span id="upBadge">0</span></button>
+    <button class="nav-btn" onclick="switchSection('history', this)">🏆 История и MVP матчей <span id="histBadge">0</span></button>
+</nav>
+
+<div class="container">
+    <!-- Верхний дашборд -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Винрейт команды</div>
+            <div class="kpi-val gold" id="kpiWinrate">0%</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Общий K/D состава</div>
+            <div class="kpi-val" id="kpiTeamKd">0.00</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Текущая серия</div>
+            <div class="kpi-val" id="kpiStreak">—</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Лучшая карта</div>
+            <div class="kpi-val gold" id="kpiBestMap" style="font-size:15px;">—</div>
+        </div>
+    </div>
+
+    <!-- Вкладка 1: Состав -->
+    <section id="sec-roster" class="section active">
+        <div class="section-header">
+            <div class="section-title">Активный состав и статистика</div>
+        </div>
+        <div class="card table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Игрок / Роль</th>
+                        <th>Матчи</th>
+                        <th>K / D</th>
+                        <th>+/-</th>
+                        <th>K/D</th>
+                        <th>Rating</th>
+                    </tr>
+                </thead>
+                <tbody id="rosterBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Вкладка 2: Карты -->
+    <section id="sec-maps" class="section">
+        <div class="section-header">
+            <div class="section-title">Аналитика маппула</div>
+        </div>
+        <div class="card" id="mapsContainer"></div>
+    </section>
+
+    <!-- Вкладка 3: Предстоящие матчи -->
+    <section id="sec-upcoming" class="section">
+        <div class="section-header">
+            <div class="section-title">Предстоящие матчи</div>
+        </div>
+        <div id="upcomingContainer"></div>
+    </section>
+
+    <!-- Вкладка 4: История матчей -->
+    <section id="sec-history" class="section">
+        <div class="section-header">
+            <div class="section-title">История матчей</div>
+        </div>
+        <div class="filter-bar" id="mapFilters">
+            <button class="filter-chip active" onclick="setFilter('ALL', this)">Все карты</button>
+            <button class="filter-chip" onclick="setFilter('Dune', this)">Dune</button>
+            <button class="filter-chip" onclick="setFilter('Breeze', this)">Breeze</button>
+            <button class="filter-chip" onclick="setFilter('Rust', this)">Rust</button>
+            <button class="filter-chip" onclick="setFilter('Sandstone', this)">Sandstone</button>
+            <button class="filter-chip" onclick="setFilter('Hanami', this)">Hanami</button>
+            <button class="filter-chip" onclick="setFilter('Province', this)">Province</button>
+            <button class="filter-chip" onclick="setFilter('Zone 7', this)">Zone 7</button>
+        </div>
+        <div id="historyContainer"></div>
+    </section>
+</div>
+
+<!-- Модальное окно Админки -->
+<div class="modal" id="adminModal">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <strong style="color:var(--accent); font-size:16px;">⚙️ УПРАВЛЕНИЕ ПОРТАЛОМ</strong>
+            <button class="icon-btn" onclick="closeAdmin()" style="width:32px; height:32px; font-size:14px;">✕</button>
+        </div>
+
+        <!-- Экран входа -->
+        <div id="pinScreen">
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">Введите PIN-код администратора (стандартный: 123456)</p>
+            <input type="password" id="pinInput" placeholder="PIN-код" maxlength="10">
+            <button class="btn-gold" onclick="unlockAdmin()">Разблокировать</button>
+        </div>
+
+        <!-- Рабочая зона админа -->
+        <div id="adminWorkspace" style="display:none;">
+            <div class="admin-tabs">
+                <button class="adm-tab active" onclick="switchAdmTab('match', this)">+ Итог матча</button>
+                <button class="adm-tab" onclick="switchAdmTab('upcoming', this)">+ Анонс игры</button>
+                <button class="adm-tab" onclick="switchAdmTab('backup', this)">🔄 База / Перенос</button>
+            </div>
+
+            <!-- Вкладка: Добавить результат матча -->
+            <div id="adm-match" class="adm-pane active">
+                <input type="text" id="mOpponent" placeholder="Название команды соперника">
+                <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:8px;">
+                    <select id="mMap">
+                        <option value="Dune">Dune</option>
+                        <option value="Breeze">Breeze</option>
+                        <option value="Rust">Rust</option>
+                        <option value="Sandstone">Sandstone</option>
+                        <option value="Hanami">Hanami</option>
+                        <option value="Province">Province</option>
+                        <option value="Zone 7">Zone 7</option>
+                    </select>
+                    <input type="number" id="mOurScore" placeholder="Наш счёт" min="0">
+                    <input type="number" id="mEnScore" placeholder="Их счёт" min="0">
+                </div>
+
+                <div class="sub-title">Наша команда (Ник / Роль / Киллы / Смерти)</div>
+                <div id="ourInputs"></div>
+
+                <div class="sub-title">Команда соперника (Ник / Киллы / Смерти)</div>
+                <div id="enemyInputs"></div>
+
+                <button class="btn-gold" style="margin-top:10px;" onclick="saveMatch()">Записать матч и пересчитать рейтинг</button>
+            </div>
+
+            <!-- Вкладка: Анонс матча -->
+            <div id="adm-upcoming" class="adm-pane">
+                <input type="text" id="uOpponent" placeholder="Соперник (например: Virtus.pro)">
+                <input type="text" id="uTournament" placeholder="Турнир / Лига (например: Major Quals)">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <input type="text" id="uDate" placeholder="Дата и время (20.12 в 19:00)">
+                    <select id="uMap">
+                        <option value="BO3">Формат: BO3</option>
+                        <option value="BO1">Формат: BO1</option>
+                        <option value="Dune">Карта: Dune</option>
+                        <option value="Breeze">Карта: Breeze</option>
+                        <option value="Rust">Карта: Rust</option>
+                        <option value="Sandstone">Карта: Sandstone</option>
+                        <option value="Hanami">Карта: Hanami</option>
+                        <option value="Province">Карта: Province</option>
+                        <option value="Zone 7">Карта: Zone 7</option>
+                    </select>
+                </div>
+                <button class="btn-gold" onclick="saveUpcoming()">Опубликовать анонс</button>
+            </div>
+
+            <!-- Вкладка: Перенос базы и сброс -->
+            <div id="adm-backup" class="adm-pane">
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Скопируйте код базы, чтобы перенести всю статистику на другой телефон или отправить другу:</p>
+                <button class="btn-outline" style="width:100%; margin-bottom:14px;" onclick="exportData()">📋 Скопировать код всей базы</button>
+                
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">Вставьте код базы с другого устройства:</p>
+                <textarea id="importBox" rows="3" placeholder="Вставьте код сюда..."></textarea>
+                <button class="btn-gold" onclick="importData()">Загрузить базу данных</button>
+
+                <button class="btn-outline" style="width:100%; border-color:var(--loss); color:var(--loss); margin-top:20px;" onclick="wipeAll()">🗑️ Сбросить всю статистику до нуля</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
